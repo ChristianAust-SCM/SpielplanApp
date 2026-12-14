@@ -60,3 +60,27 @@ Gibbs vor dem ersten Import ein Backup ziehen lassen.
 Getestet: Staging-Abnahme `Rückrunde: CSV-Import …` (Vorschau, Speichern,
 erneuter Import wird als Dublette abgewiesen, neuer Termin hat Link und nimmt
 Antworten an), dazu pgTAP `60_terminimport`.
+
+## Importdateien Rückrunde 2026/27
+
+Freigegeben von Christian am 14.12.2026. Quelle sind die offiziellen
+Rückrundenspielpläne vom 14.12.2026, ausgewertet von Christian.
+
+| Datei | Mannschaft | Begegnungen |
+|---|---|---|
+| `vorlagen/rueckrunde_2026-27_1_Mannschaft.csv` | 1. Mannschaft (Bezirksoberliga) | 9 |
+| `vorlagen/rueckrunde_2026-27_2_Mannschaft.csv` | 2. Mannschaft (Kreisliga B Gr. 3) | 8 |
+
+Ort und Spieltag sind leer, weil die Quelle dazu nichts enthält. Die Dateien
+enthalten keine Termine der 3. Mannschaft und keine Vorrundentermine.
+Geprüft mit `pruefeImport` (Stichtag 14.12.2026): 9/9 und 8/8 gültig, keine
+Fehler, keine Warnungen. Die Prüfung auf Dubletten gegen die Datenbank erfolgt
+erst in der Vorschau im Leitstand.
+
+**Hinweis:** Am **11.04.2027 um 14:30 Uhr** haben beide Mannschaften ein
+Heimspiel (1. Mannschaft gegen TT Steinheim-Zang (SG), 2. Mannschaft gegen
+TT Au-Dietenheim (SG) II). So steht es im offiziellen Spielplan; die Termine
+wurden nicht verändert. Hallenbelegung bitte mit den Mannschaftsführern klären.
+
+Die Dateien sind UTF-8 ohne BOM. Direkt hochladen, nicht vorher in Excel
+öffnen und speichern, sonst können Umlaute und „ß“ beschädigt werden.
