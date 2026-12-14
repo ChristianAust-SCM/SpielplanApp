@@ -1,0 +1,20 @@
+# Erwartete Katalogänderung durch Migration 10 (_katalog_snapshot.sql bereich=alle, vorher → nachher)
+# Ermittelt im lokalen Staging (offizielle Supabase-Images) am 14.12.2026. Nur hinzugefügte Zeilen, keine entfernten.
+acl mm_aufstellung = authenticated:SELECT,postgres:DELETE,postgres:INSERT,postgres:MAINTAIN,postgres:REFERENCES,postgres:SELECT,postgres:TRIGGER,postgres:TRUNCATE,postgres:UPDATE,service_role:DELETE,service_role:INSERT,service_role:MAINTAIN,service_role:REFERENCES,service_role:SELECT,service_role:TRIGGER,service_role:TRUNCATE,service_role:UPDATE
+acl mm_meldung = authenticated:SELECT,postgres:DELETE,postgres:INSERT,postgres:MAINTAIN,postgres:REFERENCES,postgres:SELECT,postgres:TRIGGER,postgres:TRUNCATE,postgres:UPDATE,service_role:DELETE,service_role:INSERT,service_role:MAINTAIN,service_role:REFERENCES,service_role:SELECT,service_role:TRIGGER,service_role:TRUNCATE,service_role:UPDATE
+acl mm_spieler = authenticated:SELECT,postgres:DELETE,postgres:INSERT,postgres:MAINTAIN,postgres:REFERENCES,postgres:SELECT,postgres:TRIGGER,postgres:TRUNCATE,postgres:UPDATE,service_role:DELETE,service_role:INSERT,service_role:MAINTAIN,service_role:REFERENCES,service_role:SELECT,service_role:TRIGGER,service_role:TRUNCATE,service_role:UPDATE
+acl mm_status = authenticated:SELECT,postgres:DELETE,postgres:INSERT,postgres:MAINTAIN,postgres:REFERENCES,postgres:SELECT,postgres:TRIGGER,postgres:TRUNCATE,postgres:UPDATE,service_role:DELETE,service_role:INSERT,service_role:MAINTAIN,service_role:REFERENCES,service_role:SELECT,service_role:TRIGGER,service_role:TRUNCATE,service_role:UPDATE
+fn private.mm_darf_lesen() = true|search_path=""|authenticated:EXECUTE,postgres:EXECUTE|609c55c7dd8197197ce646e9716ef275
+fn public.mm_aufstellung_speichern(p_meldung_id uuid, p_mannschaft = true|search_path=""|authenticated:EXECUTE,postgres:EXECUTE,service_role:EXECUTE|0f66a36310aca33c37842d193207895e
+fn public.mm_import(p_saison text, p_halbrunde text, p_stichtag da = true|search_path=""|authenticated:EXECUTE,postgres:EXECUTE,service_role:EXECUTE|88e560d9f48e7792f1360d4f9d471183
+fn public.mm_mannschaften() = true|search_path=""|authenticated:EXECUTE,postgres:EXECUTE,service_role:EXECUTE|acf054367f45c10ec8c8fea472131a97
+fn public.mm_spieler_angaben(p_spieler_id uuid, p_nachwuchs boolea = true|search_path=""|authenticated:EXECUTE,postgres:EXECUTE,service_role:EXECUTE|5e846ee482b33d22323514c702acf235
+fn public.mm_status_setzen(p_meldung_id uuid, p_mannschaft_id uuid = true|search_path=""|authenticated:EXECUTE,postgres:EXECUTE,service_role:EXECUTE|2cffead6327a8eaa565cef7db362c1a8
+pol mm_aufstellung:mm_aufstellung_select = PERMISSIVE|SELECT|{authenticated}|private.mm_darf_lesen()|
+pol mm_meldung:mm_meldung_select = PERMISSIVE|SELECT|{authenticated}|private.mm_darf_lesen()|
+pol mm_spieler:mm_spieler_select = PERMISSIVE|SELECT|{authenticated}|private.mm_darf_lesen()|
+pol mm_status:mm_status_select = PERMISSIVE|SELECT|{authenticated}|private.mm_darf_lesen()|
+rls mm_aufstellung = true/false
+rls mm_meldung = true/false
+rls mm_spieler = true/false
+rls mm_status = true/false

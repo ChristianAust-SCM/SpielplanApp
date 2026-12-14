@@ -162,6 +162,23 @@ testen "$ROOT/supabase/tests/70_altpfad_kompatibel.sql"
 anwenden "$ROOT/supabase/migrations/20261110000900_anon_tabellenzugriff_entziehen.sql"
 testen "$ROOT/supabase/tests/80_anon_entzogen.sql"
 
+echo "▶ Stufe 5: Migration 10 (Mannschaftsmeldung & Q-TTR), Idempotenz, Rückfall R10"
+snapshot alle vor10_alle.txt
+snapshot sr   vor10_sr.txt
+anwenden "$ROOT/supabase/migrations/20261214000100_mannschaftsmeldung.sql"
+snapshot sr   nach10_sr.txt
+vergleiche vor10_sr.txt nach10_sr.txt "Migration 10 ändert nichts an SR-Objekten"
+testen "$ROOT/supabase/tests/95_mannschaftsmeldung.sql"
+for t in "$ROOT"/supabase/tests/8[0-9]_*.sql "$ROOT"/supabase/tests/4[0-9]_*.sql; do testen "$t"; done
+echo "  · Idempotenz: Migration 10 erneut"
+anwenden "$ROOT/supabase/migrations/20261214000100_mannschaftsmeldung.sql"
+testen "$ROOT/supabase/tests/95_mannschaftsmeldung.sql"
+anwenden "$ROOT/supabase/rollback/R10_mannschaftsmeldung_entfernen.sql"
+snapshot alle nachR10_alle.txt
+vergleiche vor10_alle.txt nachR10_alle.txt "Rückfall R10 stellt den Katalogzustand vor Migration 10 exakt wieder her"
+anwenden "$ROOT/supabase/migrations/20261214000100_mannschaftsmeldung.sql"
+testen "$ROOT/supabase/tests/95_mannschaftsmeldung.sql"
+
 rm -rf "$SNAP_DIR"
 echo
 if [ "$FEHLER" -gt 0 ]; then

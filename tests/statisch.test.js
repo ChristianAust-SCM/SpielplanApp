@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '..');
 
 const lies = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const HTML = fs.readdirSync(ROOT).filter(f => f.endsWith('.html'));
-const JS = ['app.js', 'export.js', ...fs.readdirSync(path.join(ROOT, 'js')).map(f => 'js/' + f)];
+const JS = ['app.js', 'export.js', 'meldung-app.js', ...fs.readdirSync(path.join(ROOT, 'js')).map(f => 'js/' + f)];
 const MIGRATIONEN = fs.readdirSync(path.join(ROOT, 'supabase/migrations')).map(f => 'supabase/migrations/' + f);
 const ALLE = [...HTML, ...JS];
 

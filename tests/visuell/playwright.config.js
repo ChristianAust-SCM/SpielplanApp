@@ -2,7 +2,7 @@
 const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: __dirname,
-  testMatch: /(ansichten|breiten)\.spec\.js/,
+  testMatch: /(ansichten|breiten|meldung)\.spec\.js/,
   workers: 1,
   retries: 0,
   timeout: 60000,

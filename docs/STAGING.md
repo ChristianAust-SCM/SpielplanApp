@@ -30,7 +30,7 @@ erreichbar sein.
 |---|---|
 | `staging/compose.yml`, `staging/kong.yml` | Offizielle Images: Postgres 17.6.1.136 (wie Produktion 17.6), GoTrue 2.197, PostgREST 16.5, Kong 2.8.1 |
 | `staging/seed_staging.sql` | Testkonten anmeldefähig (Passwort `staging-lokal-1`), Admin mit Rolle für alle Mannschaften wie produktiv |
-| `scripts/staging.sh` | `start`, `migriere <nr>`, `frontend alt\|neu`, `smoke <stufe>`, `lauf01`, `laufrollout`, `stop` |
+| `scripts/staging.sh` | `start`, `migriere <nr>`, `frontend alt\|neu`, `smoke <stufe>`, `lauf01`, `laufrollout`, `ansichten`, `meldung`, `stop` |
 | `tests/e2e/migration01.spec.js` | altes Frontend: Ist-Zustand, nach 01, Übergangsphase (`kompat`) |
 | `tests/e2e/neu.spec.js` | neues Frontend: komplette Abnahme (Stufen `neu`, `09`) und Smartphone |
 | `tests/e2e/playwright.config.js` | Chromium Desktop und WebKit iPhone 13 im offiziellen Image `mcr.microsoft.com/playwright:v1.49.1-noble` (keine Systeminstallation) |
@@ -40,6 +40,7 @@ erreichbar sein.
 ```bash
 scripts/staging.sh lauf01        # Migration 01: ist → 01 → R01 → 01
 scripts/staging.sh laufrollout   # 01–05 → altes FE kompatibel → neues FE → 09 → neues FE
+scripts/staging.sh meldung       # 01–05+09+10, synthetische Q-TTR-PDF → Ansichten Mannschaftsmeldung
 ```
 
 Beide Läufe räumen am Ende selbst auf (Container, Volumes, Laufzeitdateien).
