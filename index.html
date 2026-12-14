@@ -183,6 +183,9 @@
     .spielplan-table tbody tr.zeile-kritisch td:first-child { border-left: 3px solid var(--rot); border-radius: 10px 0 0 10px; }
     .spielplan-table tbody tr.zeile-kritisch td:last-child  { border-right: 1px solid rgba(255,90,82,0.75); border-radius: 0 10px 10px 0; }
     .spielplan-table tbody tr.zeile-offen-verlegung { opacity: 0.5; }
+    /* Ampel: Abfrage läuft (orange) bzw. Spielbereit (grün) */
+    .spielplan-table tbody tr.zeile-laeuft td:first-child { border-left: 3px solid var(--orange); border-radius: 10px 0 0 10px; }
+    .spielplan-table tbody tr.zeile-bereit td:first-child { border-left: 3px solid var(--gruen); border-radius: 10px 0 0 10px; }
 
     /* Bestehende Klassen anderer Ansichten (Helfer, Modale) */
     .ha-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
@@ -222,6 +225,8 @@
     .dt-lage.crit .sym, .dt-lage.crit .dt-lage-titel { color: #ff8a84; }
     .dt-lage.warn { background: rgba(140,100,20,0.28); border-color: rgba(245,184,61,0.55); }
     .dt-lage.warn .sym, .dt-lage.warn .dt-lage-titel { color: var(--gelb); }
+    .dt-lage.laeuft { background: rgba(140,70,15,0.28); border-color: rgba(240,122,34,0.55); }
+    .dt-lage.laeuft .sym, .dt-lage.laeuft .dt-lage-titel { color: var(--orange2); }
     .dt-lage.ok { background: rgba(16,110,80,0.25); border-color: rgba(47,207,143,0.55); }
     .dt-lage.ok .sym, .dt-lage.ok .dt-lage-titel { color: var(--gruen); }
     .dt-lage.offen { background: rgba(23,43,71,0.6); border-color: var(--rand-stark); }
@@ -381,7 +386,7 @@
   <div class="stats" id="stats">
     <div class="stat-card k-gesamt"><span data-sym="kalender" class="stat-sym"></span><div><div class="stat-label">Spieltage gesamt</div><div class="stat-value" id="stat-gesamt">–</div></div><span data-sym="kalender" class="stat-bg"></span></div>
     <div class="stat-card k-offen" title="Spieltage, zu denen noch kein einziger Spieler geantwortet hat. Einzelne fehlende Antworten stehen in der Spalte Rückmeldung."><span data-sym="liste" class="stat-sym"></span><div><div class="stat-label">Spieltage ohne Antworten</div><div class="stat-value warn" id="stat-offen">–</div></div><span data-sym="haken" class="stat-bg"></span></div>
-    <div class="stat-card k-krit"><span data-sym="warnung" class="stat-sym"></span><div><div class="stat-label" for-stat="krit">Zu wenig (&lt;6 Zusagen)</div><div class="stat-value crit" id="stat-krit">–</div></div><span data-sym="warnung" class="stat-bg"></span></div>
+    <div class="stat-card k-krit"><span data-sym="warnung" class="stat-sym"></span><div><div class="stat-label" for-stat="krit">Verlegung prüfen</div><div class="stat-value crit" id="stat-krit">–</div></div><span data-sym="warnung" class="stat-bg"></span></div>
     <div class="stat-card k-ok"><span data-sym="team" class="stat-sym"></span><div><div class="stat-label" for-stat="ok">Spielbereit (≥6 Ja)</div><div class="stat-value ok" id="stat-ok">–</div></div><span data-sym="team" class="stat-bg"></span></div>
   </div>
 

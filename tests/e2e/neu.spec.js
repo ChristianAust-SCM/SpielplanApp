@@ -114,16 +114,21 @@ test.describe.serial(`Neues Frontend · Abnahme · Stufe ${STUFE}`, () => {
     expect(text).toContain('spieler.html?token=' + TOK_T1);
   });
 
-  test('Verfügbarkeitsampel und Mindeststärke: 3 Ja → zu wenig, 6 Ja → spielbereit', async ({ page }) => {
+  test('Verfügbarkeitsampel und Mindeststärke: zu wenig → spielbereit, Kennzahl = rote Zeilen', async ({ page }) => {
     await anmelden(page, 'mf1@test.invalid');
     const okVorher = Number(await page.locator('#stat-ok').textContent());
     const kritVorher = Number(await page.locator('#stat-krit').textContent());
     // alle sechs aktiven Spieler auf Ja (Anna wurde ggf. im Kompatibilitätslauf geändert)
     for (const n of ['11', '12', '14', '15', '16']) await antworten(page, TOK_T1, S(n), 'Ja');
     await anmelden(page, 'mf1@test.invalid');
-    // vorher 2 Ja (unter 6-2) → "zu wenig"; jetzt 6 Ja → "spielbereit"
+    // vorher Mindeststärke nicht erreicht; jetzt 6 Ja → "Spielbereit" (grün)
     await expect(page.locator('#stat-ok')).toHaveText(String(okVorher + 1));
-    if (STUFE === 'neu') await expect(page.locator('#stat-krit')).toHaveText(String(kritVorher - 1));
+    await expect(zeile(page, 'TSV Testhausen')).toHaveAttribute('title', 'Spielbereit');
+    await expect(zeile(page, 'TSV Testhausen')).toHaveClass(/zeile-bereit/);
+    // Kennzahl „Verlegung prüfen“ zählt genau die roten Zeilen
+    const rot = await page.locator('#table-container tbody tr.zeile-kritisch').count();
+    await expect(page.locator('#stat-krit')).toHaveText(String(rot));
+    expect(rot).toBeLessThanOrEqual(kritVorher);
     await expect(zeile(page, 'TSV Testhausen').locator('td').nth(4)).toContainText('alle');
   });
 

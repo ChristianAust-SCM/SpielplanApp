@@ -9,6 +9,8 @@ Funktionsprobe A7 durch Christian bestanden.
 Spielerabfrage als anon mit 5 echten Links vorher/nachher 5/5; Admin/MF unverändert; SR-Policies 19; R09 bereit).
 **Premium-Design + Turnier-Helfer ausgeblendet produktiv** (10.11.2026, Merge-Commit `f73403c` auf `main`, Pages „built“,
 15 Live-Dateien identisch, Live-Kurztest 4/4; Rückfall: `git revert -m 1 f73403c`).
+**Nachbesserung produktiv** (10.11.2026, `main` `7521b05`: Desktop-Tabelle ohne Querscrollen 1024–1920 px, Kennzahl „Spieltage ohne Antworten“;
+Pages „built“, 15 Live-Dateien identisch, Live-Kurztest 4/4; Rückfall: `git revert -m 1 7521b05`).
 Alles Weitere ist in Staging mit echtem Stack geprüft (`docs/STAGING.md`, 38/38).
 
 Jede Stufe hat eine eigene Freigabe. Ausführung der Datenbankschritte durch Gibbs

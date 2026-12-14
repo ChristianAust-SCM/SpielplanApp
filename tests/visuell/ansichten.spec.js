@@ -46,6 +46,8 @@ test('1 · Spielplanübersicht mit Verfügbarkeitsampel (Desktop)', async ({ bro
   await expect(krit).toHaveCount(1);
   await expect(krit).toContainText('TT Griesingen-Rißtissen (SG)');
   await expect(krit.locator('button[aria-label="Verlegung prüfen"]')).toBeVisible();
+  await expect(page.locator('[for-stat="krit"]')).toHaveText('Verlegung prüfen');
+  await expect(page.locator('tr.zeile-bereit')).toHaveCount(8);                // übrige Termine ≥ 6 Ja
   await expect(page.locator('#section-meta')).toHaveText(/9 Spieltage\s+·\s+27\.09\.26 – 29\.11\.26/);
   await keinQuerscrollen(page);
   await page.screenshot({ path: `${OUT}/1_uebersicht.png`, fullPage: true });
@@ -60,7 +62,8 @@ test('2 · Detailansicht eines kritischen Spiels (Desktop)', async ({ browser })
   const zeile = page.locator('#table-container tbody tr', { hasText: 'TT Griesingen-Rißtissen' });
   await zeile.locator('td').nth(4).locator('button').click();
   const modal = page.locator('.sp-modal');
-  await expect(modal).toContainText('Kritisch – Verlegung prüfen');
+  await expect(modal.locator('.dt-lage-titel')).toHaveText('Verlegung prüfen');
+  await expect(modal).toContainText('rechnerisch nicht mehr erreichbar');
   await expect(modal).toContainText('3 von mindestens 6 Zusagen');
   await expect(modal).toContainText('Noch keine Antwort (1)');
   await expect(modal).toContainText('Haben geantwortet (8)');

@@ -302,11 +302,12 @@ function renderStats() {
   const min    = minSpieler();
   let offen = 0, krit = 0, ok = 0;
 
+  // Gleiche Regel wie die Zeilenmarkierung: „Verlegung prüfen“ zählt nur rote Termine
   alleTermine.forEach(t => {
     const kl = ampelKlasse(t.id);
     if (kl === 'offen') offen++;
     else if (kl === 'ok') ok++;
-    else krit++;
+    else if (kl === 'crit') krit++;
   });
 
   document.getElementById('stat-gesamt').textContent = gesamt;
@@ -315,7 +316,7 @@ function renderStats() {
   document.getElementById('stat-ok').textContent     = ok;
 
   const lk = document.querySelector('[for-stat="krit"]');
-  if (lk) lk.textContent = `Zu wenig (<${min} Zusagen)`;
+  if (lk) lk.textContent = AMPEL_TEXT.crit;
   const lo = document.querySelector('[for-stat="ok"]');
   if (lo) lo.textContent = `Spielbereit (≥${min} Ja)`;
 }
@@ -336,13 +337,31 @@ function zaehleAntworten(terminId, antwort) {
   return hauptVotes(terminId).filter(v => v.antwort === antwort).length;
 }
 
+// Ampel eines Termins (fachliche Regel, gilt für Kennzahlen, Zeilen und Detailansicht):
+//   offen – „Abfrage offen“: noch keine Rückmeldung (neutral)
+//   warn  – „Abfrage läuft“: Mindeststärke noch nicht erreicht, aber erreichbar (orange)
+//   ok    – „Spielbereit“: Mindeststärke durch feste Ja-Zusagen erreicht (grün)
+//   crit  – „Verlegung prüfen“: selbst wenn alle Vielleicht- und alle noch offenen
+//           Spieler zusagen, wird die Mindeststärke nicht erreicht (rot)
+// Ja = feste Zusage; Vielleicht und offen = mögliche Zusage; Nein zählt nicht.
+// Jeder Spieler zählt höchstens einmal.
+// votes: Hauptabfrage-Antworten des aktuellen Kaders; kader: Anzahl Kaderspieler
+function terminLage(votes, kader, min) {
+  const proSpieler = new Map();
+  votes.forEach(v => proSpieler.set(v.spieler_id, v.antwort));
+  if (proSpieler.size === 0) return 'offen';
+  const antworten = Array.from(proSpieler.values());
+  const ja   = antworten.filter(a => a === 'Ja').length;
+  const nein = antworten.filter(a => a === 'Nein').length;
+  if (ja >= min) return 'ok';
+  const hoechstensMoeglich = Math.max(kader, proSpieler.size) - nein;
+  return hoechstensMoeglich < min ? 'crit' : 'warn';
+}
+
+const AMPEL_TEXT = { offen: 'Abfrage offen', warn: 'Abfrage läuft', ok: 'Spielbereit', crit: 'Verlegung prüfen' };
+
 function ampelKlasse(terminId) {
-  if (hauptVotes(terminId).length === 0) return 'offen';
-  const ja  = zaehleAntworten(terminId, 'Ja');
-  const min = minSpieler();
-  if (ja >= min)     return 'ok';
-  if (ja >= min - 2) return 'warn';
-  return 'crit';
+  return terminLage(hauptVotes(terminId), alleSpieler.length, minSpieler());
 }
 
 function ampelText(terminId) {
@@ -440,9 +459,12 @@ function renderTabelle() {
 
     // Nur 'Verschiebung nötig' gilt als offen; 'Verschoben' ist ein vollwertiger Termin.
     const istAlternativ = t.status === 'Verschiebung nötig';
-    // Kritisch: zu wenige Zusagen für die Mindeststärke (wie Kennzahl „Zu wenig“)
-    const istKritisch   = !istAlternativ && (ampel === 'crit' || ampel === 'warn');
-    const zeilenKlasse  = istAlternativ ? 'zeile-offen-verlegung' : istKritisch ? 'zeile-kritisch' : '';
+    // Rot nur, wenn die Mindeststärke rechnerisch nicht mehr erreichbar ist
+    const istKritisch   = !istAlternativ && ampel === 'crit';
+    const zeilenKlasse  = istAlternativ ? 'zeile-offen-verlegung'
+      : istKritisch ? 'zeile-kritisch'
+      : ampel === 'warn' ? 'zeile-laeuft'
+      : ampel === 'ok' ? 'zeile-bereit' : '';
 
     let datumBlock;
     if (istAlternativ && altTermineInfo.length > 0) {
@@ -461,7 +483,7 @@ function renderTabelle() {
     }
 
     const verlegung = istKritisch
-      ? '<button class="ak-verlegung" onclick="meldeVerschiebung(\'' + tid + '\')" title="Zu wenige Zusagen – Alternativtermin prüfen" aria-label="Verlegung prüfen">' + SYM.warnung() + 'Verlegung prüfen</button>'
+      ? '<button class="ak-verlegung" onclick="meldeVerschiebung(\'' + tid + '\')" title="Mindeststärke nicht mehr erreichbar – Alternativtermin prüfen" aria-label="Verlegung prüfen">' + SYM.warnung() + 'Verlegung prüfen</button>'
       : '';
     const aktionButtons = istAlternativ
       ? '<button class="ak ak-alt" onclick="meldeVerschiebung(\'' + tid + '\')" title="Alternativtermin läuft" aria-label="Alternativtermin">' + SYM.tausch() + '</button>'
@@ -480,7 +502,7 @@ function renderTabelle() {
           '</button>'
         : '<button class="rm-knopf rm-leer" onclick="zeigeFehlende(\'' + tid + '\',null)" title="Rückmeldungen anzeigen">–</button>';
 
-    return '<tr class="' + zeilenKlasse + '">' +
+    return '<tr class="' + zeilenKlasse + '" title="' + esc(istAlternativ ? 'Alternativtermin läuft' : AMPEL_TEXT[ampel]) + '">' +
       '<td><div class="zelle-datum">' + SYM.kalender() + datumBlock + '</div></td>' +
       '<td><span class="pill ' + (t.heim ? 'pill-heim' : 'pill-ausw') + '">' + (t.heim ? 'Heim' : 'Auswärts') + '</span></td>' +
       '<td><div class="zelle-gegner">' + SYM.wappen() + '<span class="gegner-name">' + esc(t.gegner) + '</span>' +
@@ -903,12 +925,12 @@ function zeigeFehlende(terminId, altTerminId) {
   const zahl  = a => votes.filter(v => v.antwort === a).length;
   const ja = zahl('Ja'), viel = zahl('Vielleicht'), nein = zahl('Nein');
   const min = minSpieler();
-  const lage = votes.length === 0 ? 'offen' : ja >= min ? 'ok' : ja >= min - 2 ? 'warn' : 'crit';
+  const lage = terminLage(votes, alleSpieler.length, min);
   const lageText = {
-    offen: ['Noch keine Rückmeldungen', 'Abfragelink per WhatsApp verschicken.'],
-    ok:    ['Spielbereit', ja + ' Zusagen – Mindeststärke ' + min + ' erreicht.'],
-    warn:  ['Knapp – zu wenig Zusagen', ja + ' von mindestens ' + min + ' Zusagen. Noch ' + (min - ja) + ' fehlen.'],
-    crit:  ['Kritisch – Verlegung prüfen', ja + ' von mindestens ' + min + ' Zusagen. Noch ' + (min - ja) + ' fehlen.']
+    offen: [AMPEL_TEXT.offen, 'Noch keine Rückmeldungen. Abfragelink per WhatsApp verschicken.'],
+    ok:    [AMPEL_TEXT.ok, ja + ' Zusagen – Mindeststärke ' + min + ' erreicht.'],
+    warn:  [AMPEL_TEXT.warn, ja + ' von mindestens ' + min + ' Zusagen. Noch ' + (min - ja) + ' fehlen, die Mindeststärke ist noch erreichbar.'],
+    crit:  [AMPEL_TEXT.crit, ja + ' von mindestens ' + min + ' Zusagen. Die Mindeststärke ist rechnerisch nicht mehr erreichbar.']
   }[lage];
   const lageSym = lage === 'ok' ? SYM.haken() : lage === 'offen' ? SYM.uhr() : SYM.warnung();
   const verlegenKnopf = (lage === 'crit' || lage === 'warn') && !altTermin && termin.status !== 'Verschiebung nötig'
@@ -969,7 +991,7 @@ function zeigeFehlende(terminId, altTerminId) {
         '<button class="dt-zu" onclick="this.closest(\'.sp-modal\').remove()" aria-label="Schließen">' + SYM.kreuz() + '</button>' +
       '</div>' +
       '<div class="dt-inhalt">' +
-        '<div class="dt-lage ' + lage + '">' + lageSym +
+        '<div class="dt-lage ' + (lage === 'warn' ? 'laeuft' : lage) + '">' + lageSym +
           '<div><div class="dt-lage-titel">' + esc(lageText[0]) + '</div><div class="dt-lage-text">' + esc(lageText[1]) + '</div></div>' +
           verlegenKnopf +
         '</div>' +
