@@ -79,6 +79,11 @@ test('Regel: Positionen 1.1 … 3.4 und Sollstärke 6/6/4', () => {
   assert.equal(e.proMannschaft[1].ampel, 'gruen');
   assert.equal(e.proMannschaft[2].ampel, 'orange', '2. Mannschaft: 1 von 6');
   assert.equal(e.proMannschaft[3].ampel, 'gruen');
+  const soll = e.befunde.filter(b => b.regel === 'Sollstärke');
+  assert.equal(soll.length, 1);
+  assert.deepEqual([soll[0].art, soll[0].nr, soll[0].code, soll[0].text],
+    ['pruefung', 2, '2. Mannschaft', 'Aufstellung unvollständig: 1 von 6 Spielern.']);
+  assert.equal(pruefe([], [], []).proMannschaft[1].ampel, 'leer');
 });
 
 test('Regel H 2.3: 35 Punkte innerhalb der Mannschaft – genau 35 erlaubt, 36 nicht', () => {

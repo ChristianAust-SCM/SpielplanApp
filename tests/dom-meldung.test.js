@@ -14,7 +14,7 @@ function spieler(n, name, qttr, extra = {}) {
            in_liste: true, nachwuchs: false, landeskader: false, vorrunde_mannschaft_id: null, vorrunde_sperrvermerk: false, sperrvermerk_clicktt: false, ...extra };
 }
 
-async function seite(rolle, { aufstellung, status } = {}) {
+async function seite(rolle, { aufstellung, status, extra } = {}) {
   const rpcAufrufe = [];
   const mock = supabaseMock({
     session: { user: { id: '00000000-0000-4000-a000-0000000000b1', email: 'mf@test.invalid' } },
@@ -22,7 +22,8 @@ async function seite(rolle, { aufstellung, status } = {}) {
       nutzer_rollen: [{ mannschaft_id: M1, rolle }],
       mm_meldung: [{ id: MELD, saison: '2026/27', halbrunde: 'Rückrunde', stichtag: '2026-12-11', importiert_am: '2026-12-14T10:00:00Z' }],
       mm_spieler: [spieler(1, 'Synthetik, Anton', 1700), spieler(2, 'Synthetik, ' + XSS, 1650), spieler(3, 'Synthetik, Carla', 1600),
-                   spieler(4, 'Synthetik, Dora', 1400, { qttr_status: 'nicht_vergleichbar' }), spieler(5, 'Synthetik, Emil', null, { qttr_status: 'fehlt' })],
+                   spieler(4, 'Synthetik, Dora', 1400, { qttr_status: 'nicht_vergleichbar' }), spieler(5, 'Synthetik, Emil', null, { qttr_status: 'fehlt' })]
+                   .concat(extra ? [6, 7, 8, 9, 10].map(n => spieler(n, 'Synthetik, Nr' + n, 1600 - (n - 5) * 10)) : []),
       mm_aufstellung: aufstellung || [{ spieler_id: P(3), mannschaft_id: M1, position: 1 }, { spieler_id: P(1), mannschaft_id: M2, position: 1 }],
       mm_status: status || []
     },
@@ -100,4 +101,36 @@ test('Meldung: freigegebene Mannschaft ist gesperrt, Admin kann zurücknehmen', 
 test('Meldung: nur benötigte Spalten, kein select(*)', async () => {
   const { mock } = await seite('admin');
   mock.aufrufe.filter(a => a.m === 'select').forEach(a => assert.ok(!/(^|[\s,(])\*/.test(a.args[0]), a.args[0]));
+});
+
+// ---- Statusanzeige der Regelprüfung (leer / unvollständig / vollständig) ----
+const status = (d) => Array.from(d.querySelectorAll('.befunde .befund')).map(e => e.className.replace('befund ', '') + ': ' + e.textContent.trim());
+
+test('Regelprüfung: leere Aufstellung ist neutral, nicht grün', async () => {
+  const { document } = await seite('mf', { aufstellung: [] });
+  const s = status(document);
+  assert.deepEqual(s, ['bf-offen: Noch keine Aufstellung. Regelprüfung ausstehend.']);
+  assert.equal(document.querySelectorAll('.befunde .bf-ok').length, 0);
+});
+
+test('Regelprüfung: unvollständige Aufstellung meldet X von Y, nicht grün', async () => {
+  const { document } = await seite('mf');                     // 1. Mannschaft: 1 Spieler
+  const s = status(document);
+  assert.ok(s.some(t => t === 'bf-pruefung: 1. MannschaftAufstellung unvollständig: 1 von 6 Spielern.Sollstärke'), s.join(' | '));
+  assert.equal(document.querySelectorAll('.befunde .bf-ok').length, 0);
+});
+
+test('Regelprüfung: vollständige Aufstellung ohne Befund ist grün', async () => {
+  const sechs = [3, 6, 7, 8, 9, 10];
+  const { document } = await seite('mf', { aufstellung: sechs.map((n, i) => ({ spieler_id: P(n), mannschaft_id: M1, position: i + 1 })), extra: true });
+  const s = status(document);
+  assert.deepEqual(s, ['bf-ok: Keine Auffälligkeiten festgestellt.WO H 2.2–2.4']);
+});
+
+test('Gesamtprüfung: keine Konformitätsmeldung, solange Aufstellungen fehlen', async () => {
+  const { document } = await seite('admin');                  // 3. Mannschaft leer
+  const s = status(document);
+  assert.match(s[0], /^bf-offen: Gesamtprüfung ausstehend: noch keine Aufstellung für 3\. Mannschaft\.$/);
+  assert.equal(document.querySelectorAll('.befunde .bf-ok').length, 0);
+  assert.ok(s.some(t => /Sperrvermerk prüfen/.test(t)), 'erkennbare Verstöße bleiben sichtbar');
 });

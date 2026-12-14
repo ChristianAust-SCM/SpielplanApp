@@ -99,6 +99,8 @@ test('1 · Spielerpool nach PDF-Import (Admin)', async ({ browser }) => {
   await expect(pool).toContainText('ohne Q-TTR');
   await expect(pool).toContainText('SBNM · Sonderfall');
   await expect(pool).not.toContainText('Vogt, Vera');
+  await expect(page.locator('.befunde .befund')).toHaveText(['Noch keine Aufstellung. Regelprüfung ausstehend.']);
+  await expect(page.locator('.befunde .bf-ok')).toHaveCount(0);
   await page.screenshot({ path: OUT + '/meldung-1-spielerpool.png', fullPage: true });
   await context.close();
 });
@@ -131,7 +133,7 @@ test('2 · Mannschaftsaufstellung mit Positionen (MF 1. Mannschaft)', async ({ b
   await page.locator('[data-status="eingereicht"]').click();
   await expect(page.locator('#inhalt .status-chip')).toHaveText('Eingereicht');
   await expect(page.locator('[data-status="freigegeben"]')).toHaveCount(0);     // Freigabe nur Admin
-  await expect(page.locator('.befunde')).toContainText('Keine Auffälligkeiten');
+  await expect(page.locator('.befunde .bf-ok')).toHaveText('Keine Auffälligkeiten festgestellt.WO H 2.2–2.4');
   expect(await positionen(page)).toHaveLength(6);
   await page.screenshot({ path: OUT + '/meldung-2-aufstellung.png', fullPage: true });
   await context.close();
@@ -169,6 +171,7 @@ test('3 · Gesamtprüfung einschließlich Sperrvermerk (Admin)', async ({ browse
   await expect(page.locator('.sv-zeile', { hasText: 'Sommer, Sven' })).toContainText('Voraussetzung möglich');
   await expect(page.locator('.sv-zeile', { hasText: 'Seidel, Stefan' })).toContainText('Angabe fehlt');
   await expect(inh).toContainText('genehmigt nichts');
+  await expect(page.locator('.befunde .bf-ok')).toHaveCount(0);            // offene Prüfhinweise → kein Grün
   await expect(page.locator('.gesamt .ampel-punkt.gruen')).toHaveCount(1);
   await expect(page.locator('.gesamt .ampel-punkt.orange')).toHaveCount(2);
   await expect(page.locator('.kz').nth(1)).toContainText('16');
