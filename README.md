@@ -43,6 +43,7 @@ Browser (statisches HTML/JS, kein Build)            Supabase
 | Spieler | Verfügbarkeit Ja/Vielleicht/Nein + Anmerkung, Antwort änderbar, Nachmeldung „nicht in der Liste“, Ausweichtermine |
 | MF | Spielplan je Mannschaft, Umschalter **Vorrunde/Rückrunde** und Saison, Ampel nach `min_spieler`, Rückmeldungen inkl. Anmerkungen, WhatsApp-Abfrage und -Erinnerung, Alternativtermine, Verschiebungsbedarf melden, Aufstellung (inkl. Ersatz 3. Mannschaft), Exporte (Excel/PDF) |
 | Admin | wie MF für alle Mannschaften, Verschiebung bestätigen, **CSV-Terminimport** mit Vorschau/Dublettenprüfung, Turnier-Helferliste |
+| Meldung | `meldung.html` (MF/Admin, Migration 10): Q-TTR-PDF-Import, Spielerpool, Aufstellung mit Positionen, Regelprüfung WO H 2.2–2.4 inkl. Sperrvermerk-Hinweisen, interne Freigabe, PDF/Excel – siehe `docs/MANNSCHAFTSMELDUNG.md` |
 
 ## Verzeichnisstruktur
 

@@ -9,13 +9,14 @@
 #
 # Aufruf:
 #   scripts/staging.sh start          Stack starten, Ist-Zustand (Baseline) + Seed
-#   scripts/staging.sh migriere 01    Migration anwenden (01|02|03|04|05|09|R01|R09)
+#   scripts/staging.sh migriere 01    Migration anwenden (01|02|03|04|05|09|10|R01|R09|R10)
 #   scripts/staging.sh frontend alt   altes Frontend (main) auf :55380 ausliefern
 #   scripts/staging.sh frontend neu   neues Frontend (Arbeitsstand) auf :55381
 #   scripts/staging.sh smoke <stufe>  Playwright-Smoke-Tests (ist|01|kompat|neu|09)
 #   scripts/staging.sh lauf01         Komplettlauf Migration 01: ist → 01 → R01 → 01
 #   scripts/staging.sh laufrollout    Rollout: 01–05 → altes FE kompatibel → neues FE → 09
 #   scripts/staging.sh ansichten      Design-Ansichten: 01–05+09, Ansichtsdaten, Aufnahmen nach tests/visuell/bilder
+#   scripts/staging.sh meldung        Mannschaftsmeldung: 01–05+09+10, synthetische Q-TTR-PDF, Aufnahmen nach tests/visuell/bilder
 #   scripts/staging.sh stop           Stack und Webserver beenden, Daten verwerfen
 #
 # Stack: eigenes Compose (staging/compose.yml) aus offiziellen Supabase-Images
@@ -58,6 +59,8 @@ migration_datei() {
     04) ls "$ROOT"/supabase/migrations/20261110000400_*.sql ;;
     05) ls "$ROOT"/supabase/migrations/20261110000500_*.sql ;;
     09) ls "$ROOT"/supabase/migrations/20261110000900_*.sql ;;
+    10) ls "$ROOT"/supabase/migrations/20261214000100_*.sql ;;
+    R10) ls "$ROOT"/supabase/rollback/R10_*.sql ;;
     R01) ls "$ROOT"/supabase/rollback/R01_*.sql ;;
     R09) ls "$ROOT"/supabase/rollback/R09_*.sql ;;
     *) echo "unbekannte Migration: $1" >&2; exit 2 ;;
@@ -211,8 +214,22 @@ case "${1:-}" in
     docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" \
       -e HOME=/tmp -e CI=1 -e STAGING_FRONTEND="http://127.0.0.1:55381" -e ANSICHT_TOKEN="$tok" \
       -v "$ROOT:/work" -w /work "$PLAYWRIGHT_IMAGE" \
-      npx --no-install playwright test --config tests/visuell/playwright.config.js --output /tmp/pw-out
+      npx --no-install playwright test --config tests/visuell/playwright.config.js --output /tmp/pw-out ansichten breiten
     echo "✓ Design-Ansichten erstellt: tests/visuell/bilder/" ;;
+  meldung)
+    stop >/dev/null 2>&1 || true
+    [ "${2:-}" = laufen-lassen ] || trap 'stop >/dev/null 2>&1 || true' EXIT
+    start
+    for m in 01 02 03 04 05 09 10; do migriere "$m"; done
+    psqlf -f "$ROOT/tests/visuell/seed_ansichten.sql"   # Mindeststärken 6/6/4
+    frontend neu
+    mkdir -p "$ROOT/tests/visuell/bilder"
+    docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" \
+      -e HOME=/tmp -e CI=1 -e STAGING_FRONTEND="http://127.0.0.1:55381" \
+      -v "$ROOT:/work" -w /work "$PLAYWRIGHT_IMAGE" \
+      npx --no-install playwright test --config tests/visuell/playwright.config.js --output /tmp/pw-out meldung
+    psqlf -c "select count(*) filter (where true) as spieler from public.mm_spieler" -tA | sed 's/^/  Spieler in mm_spieler: /'
+    echo "✓ Ansichten Mannschaftsmeldung erstellt: tests/visuell/bilder/meldung-*.png" ;;
   stop)     stop ;;
   *) sed -n 2,20p "$0"; exit 2 ;;
 esac

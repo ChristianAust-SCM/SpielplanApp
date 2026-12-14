@@ -46,7 +46,7 @@ function supabaseMock({ tabellen = {}, rpc = {}, session = null } = {}) {
   const aufrufe = [];
   function builder(tabelle) {
     const b = { tabelle, schritte: [] };
-    const kette = ['select', 'eq', 'in', 'order', 'insert', 'update', 'delete', 'upsert', 'is', 'single'];
+    const kette = ['select', 'eq', 'in', 'order', 'limit', 'insert', 'update', 'delete', 'upsert', 'is', 'single'];
     kette.forEach(m => { b[m] = (...args) => { b.schritte.push([m, args]); aufrufe.push({ art: 'from', tabelle, m, args }); return b; }; });
     b.then = (ok, fehler) => {
       const f = tabellen[tabelle];

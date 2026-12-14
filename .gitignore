@@ -20,3 +20,6 @@ staging/.laufzeit.env
 
 # Design-Aufnahmen (scripts/staging.sh ansichten)
 tests/visuell/bilder/
+
+# Lokale Austauschdateien (echte Vereinsdaten, nie einchecken)
+Exchange/

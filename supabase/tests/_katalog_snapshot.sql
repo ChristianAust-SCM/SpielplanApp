@@ -6,10 +6,12 @@
 \pset tuples_only on
 with app(t) as (values ('vereine'),('mannschaften'),('spieler'),('spieltermine'),
   ('alternativtermine'),('verfuegbarkeiten'),('nutzer_rollen'),('aufstellungen'),
-  ('turnier_helfer'),('vereinsbefragung')),
+  ('turnier_helfer'),('vereinsbefragung'),
+  ('mm_meldung'),('mm_spieler'),('mm_aufstellung'),('mm_status')),
 app_fn(f) as (values ('abfrage_laden'),('abfrage_antworten'),('abfrage_nachmelden'),('helfer_eintragen'),
   ('oeffentlicher_spielplan'),('abfrage_link_erzeugen'),('abfrage_link_widerrufen'),('abfrage_links_liste'),
-  ('abfrage_token_erneuern'),('verschiebung_abschliessen'),('aufstellung_speichern'),('termine_importieren')),
+  ('abfrage_token_erneuern'),('verschiebung_abschliessen'),('aufstellung_speichern'),('termine_importieren'),
+  ('mm_import'),('mm_mannschaften'),('mm_spieler_angaben'),('mm_aufstellung_speichern'),('mm_status_setzen')),
 zeilen as (
   select 'acl' art, c.relname obj,
          coalesce((select string_agg(case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end
