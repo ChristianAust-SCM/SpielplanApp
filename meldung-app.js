@@ -241,9 +241,25 @@
   }
 
   function befundHtml(b) {
-    var sym = b.art === 'fehler' ? SYM.warnung() : b.art === 'pruefung' ? SYM.flagge() : b.art === 'ok' ? SYM.haken() : SYM.frage();
+    var sym = b.art === 'fehler' ? SYM.warnung() : b.art === 'pruefung' ? SYM.flagge() : b.art === 'ok' ? SYM.haken() : b.art === 'offen' ? SYM.liste() : SYM.frage();
     return '<div class="befund bf-' + b.art + '">' + sym + '<div>' + (b.code ? '<span class="bf-code">' + esc(b.code) + '</span>' : '') + esc(b.text) +
       (b.regel ? '<div class="bf-regel">' + esc(b.regel) + '</div>' : '') + '</div></div>';
+  }
+
+  // Gesamtstatus der Regelprüfung: grün nur, wenn alle betroffenen Aufstellungen
+  // vollständig sind und weder Fehler noch Prüfhinweise offen sind.
+  function pruefstatus(nrFilter, bf) {
+    var teams = ST.mannschaften.filter(function (m) { return nrFilter == null || m.nr === nrFilter; });
+    var leer = teams.filter(function (m) { return !(ST.entwurf[m.id] || []).length; });
+    var offen = bf.some(function (b) { return b.art === 'fehler' || b.art === 'pruefung'; });
+    if (nrFilter != null && leer.length) return [{ art: 'offen', text: 'Noch keine Aufstellung. Regelprüfung ausstehend.' }];
+    if (leer.length) {
+      return [{ art: 'offen', text: 'Gesamtprüfung ausstehend: noch keine Aufstellung für ' +
+        leer.map(function (m) { return m.name; }).join(', ') + '.' }];
+    }
+    var unvollstaendig = teams.some(function (m) { return ST.entwurf[m.id].length < m.min_spieler; });
+    if (!offen && !unvollstaendig) return [{ art: 'ok', text: 'Keine Auffälligkeiten festgestellt.', regel: 'WO H 2.2–2.4' }];
+    return [];
   }
 
   function pruefungHtml(nrFilter) {
@@ -266,7 +282,7 @@
     }).join('');
     return '<section class="panel" aria-label="Regelprüfung"><div class="panel-kopf"><span class="panel-titel">' + SYM.haken('sym') + ' Regelprüfung</span>' +
       '<span class="panel-zusatz">WO H 2.2–2.4</span></div>' +
-      '<div class="befunde">' + (bf.length ? bf.map(befundHtml).join('') : befundHtml({ art: 'ok', text: 'Keine Auffälligkeiten nach WO H 2.2–2.4.', regel: '' })) + '</div>' +
+      '<div class="befunde">' + pruefstatus(nrFilter, bf).concat(bf).map(befundHtml).join('') + '</div>' +
       '<div class="zwischentitel">Sperrvermerke</div><div class="sv-liste">' + (svHtml || '<div class="mdl-hinweis">Keine Sperrvermerke betroffen.</div>') + '</div>' +
       '<div class="rechtshinweis">Toleranzen: 35 Punkte innerhalb einer Mannschaft, 50 Punkte mannschaftsübergreifend (Nachwuchs +35, Landeskader +70). ' +
       'Die App prüft nur und genehmigt nichts. Sperrvermerke erteilt und bestätigt die zuständige Stelle in click-TT.</div></section>';

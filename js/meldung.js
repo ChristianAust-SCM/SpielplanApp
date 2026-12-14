@@ -259,8 +259,10 @@
       var eig = befunde.filter(function (b) { return b.nr === m.nr; });
       var fehler = eig.filter(function (b) { return b.art === 'fehler'; }).length;
       var pruef = eig.filter(function (b) { return b.art === 'pruefung'; }).length;
-      if (anz > 0 && anz < m.min) add('pruefung', null, mName(m.nr) + ': ' + anz + ' von mindestens ' + m.min + ' Spielern gemeldet.', 'Sollstärke');
-      if (anz > 0 && anz < m.min) befunde[befunde.length - 1].nr = m.nr;
+      if (anz > 0 && anz < m.min) {
+        befunde.push({ art: 'pruefung', nr: m.nr, spieler_id: null, code: mName(m.nr),
+                       text: 'Aufstellung unvollständig: ' + anz + ' von ' + m.min + ' Spielern.', regel: 'Sollstärke' });
+      }
       pro[m.nr] = { anzahl: anz, min: m.min, fehler: fehler, pruefungen: pruef + (anz > 0 && anz < m.min ? 1 : 0),
                     ampel: anz === 0 ? 'leer' : fehler ? 'rot' : (pruef || anz < m.min) ? 'orange' : 'gruen' };
     });
