@@ -172,3 +172,91 @@ test('Kennzahl „Spieltage ohne Antworten“ zählt nur Termine ganz ohne Rück
   window.setzeHalbrunde('Rückrunde');
   assert.equal(document.getElementById('stat-offen').textContent, '1');            // Rückrunde: noch niemand geantwortet
 });
+
+// ---------------------------------------------------------------- Ampel
+// Kader 5 Spieler, Mindeststärke 4 (Fixture). Vorrundentermin T_VR wird geprüft.
+async function ampelZeile(antworten) {
+  const f = fixtures('mf');
+  f.verfuegbarkeiten = antworten.map((a, i) => ({
+    id: 'a' + i, spieltermin_id: T_VR, alternativtermin_id: null, spieler_id: S(11 + i), antwort: a, anmerkung: null
+  }));
+  const mock = supabaseMock({ tabellen: f, session: { user: { id: '00000000-0000-4000-a000-0000000000b1', email: 'mf@test.invalid' } } });
+  const { document, window } = seiteLaden('index.html', { mock });
+  await warten(20);
+  window.setzeHalbrunde('Vorrunde');
+  const zeile = Array.from(document.querySelectorAll('.spielplan-table tbody tr')).find(tr => /O'Brien/.test(tr.textContent));
+  assert.ok(zeile, 'Vorrundenzeile vorhanden');
+  return {
+    klasse: ['zeile-kritisch', 'zeile-laeuft', 'zeile-bereit'].find(k => zeile.classList.contains(k)) || 'neutral',
+    verlegung: !!zeile.querySelector('.ak-verlegung')
+  };
+}
+
+test('Ampel: keine Antworten → neutral, kein „Verlegung prüfen“', async () => {
+  assert.deepEqual(await ampelZeile([]), { klasse: 'neutral', verlegung: false });
+});
+
+test('Ampel: eine einzelne Zusage → orange (Abfrage läuft), nicht rot', async () => {
+  assert.deepEqual(await ampelZeile(['Ja']), { klasse: 'zeile-laeuft', verlegung: false });
+});
+
+test('Ampel: eine einzelne Absage bei ausreichend Kader → orange, nicht rot', async () => {
+  assert.deepEqual(await ampelZeile(['Nein']), { klasse: 'zeile-laeuft', verlegung: false });
+});
+
+test('Ampel: Mindeststärke noch erreichbar (1 Ja, 2 Vielleicht, 1 Nein) → orange', async () => {
+  assert.deepEqual(await ampelZeile(['Ja', 'Vielleicht', 'Vielleicht', 'Nein']), { klasse: 'zeile-laeuft', verlegung: false });
+});
+
+test('Ampel: Mindeststärke erreicht → grün', async () => {
+  assert.deepEqual(await ampelZeile(['Ja', 'Ja', 'Ja', 'Ja']), { klasse: 'zeile-bereit', verlegung: false });
+});
+
+test('Ampel: Mindeststärke rechnerisch nicht mehr erreichbar (2 Nein bei 5 Spielern, min 4) → rot mit „Verlegung prüfen“', async () => {
+  assert.deepEqual(await ampelZeile(['Nein', 'Nein']), { klasse: 'zeile-kritisch', verlegung: true });
+});
+
+test('Ampel: Detailansicht nutzt dieselbe Regel (einzelne Zusage → „Abfrage läuft“)', async () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(src, /const lage = terminLage\(votes, alleSpieler\.length, min\);/);
+  assert.ok(!/ja >= min - 2/.test(src), 'alte Schwelle „min − 2“ entfernt');
+});
+
+async function kennzahlen(antwortenJeTermin) {
+  const f = fixtures('mf');
+  const termine = antwortenJeTermin.map((_, i) => ({ id: '00000000-0000-4000-e000-0000000001' + String(i).padStart(2, '0'), mannschaft_id: M1,
+    datum: '2026-10-' + String(10 + i).padStart(2, '0'), uhrzeit: '14:30:00', heim: true, gegner: 'Gegner ' + i, halbrunde: 'Vorrunde',
+    status: 'Geplant', abfrage_token: 'tok-k' + i + '-cccccccccccccccc', saison: '2026/27' }));
+  f.spieltermine = termine;
+  f.verfuegbarkeiten = [];
+  antwortenJeTermin.forEach((liste, t) => liste.forEach((a, i) => f.verfuegbarkeiten.push({
+    id: 'k' + t + '-' + i, spieltermin_id: termine[t].id, alternativtermin_id: null, spieler_id: S(11 + i), antwort: a, anmerkung: null })));
+  const mock = supabaseMock({ tabellen: f, session: { user: { id: '00000000-0000-4000-a000-0000000000b1', email: 'mf@test.invalid' } } });
+  const { document, window } = seiteLaden('index.html', { mock });
+  await warten(20);
+  window.setzeHalbrunde('Vorrunde');
+  const zahl = id => document.getElementById(id).textContent;
+  const rows = Array.from(document.querySelectorAll('.spielplan-table tbody tr'));
+  return {
+    gesamt: zahl('stat-gesamt'), offen: zahl('stat-offen'), verlegung: zahl('stat-krit'), bereit: zahl('stat-ok'),
+    label: document.querySelector('[for-stat="krit"]').textContent,
+    roteZeilen: rows.filter(r => r.classList.contains('zeile-kritisch')).length,
+    gruen: rows.filter(r => r.classList.contains('zeile-bereit')).length,
+    titel: rows.map(r => r.getAttribute('title')).sort()
+  };
+}
+
+test('Kennzahlen und Zeilen sind konsistent (offen, läuft, spielbereit, Verlegung prüfen)', async () => {
+  const k = await kennzahlen([[], ['Ja'], ['Ja', 'Ja', 'Ja', 'Ja'], ['Nein', 'Nein']]);
+  assert.deepEqual(k, {
+    gesamt: '4', offen: '1', verlegung: '1', bereit: '1', label: 'Verlegung prüfen', roteZeilen: 1, gruen: 1,
+    titel: ['Abfrage läuft', 'Abfrage offen', 'Spielbereit', 'Verlegung prüfen']
+  });
+});
+
+test('Wie gemeldet: je Termin eine Rückmeldung → kein Termin rot', async () => {
+  const k = await kennzahlen([['Ja'], ['Vielleicht'], ['Nein']]);
+  assert.equal(k.verlegung, '0');
+  assert.equal(k.roteZeilen, 0);
+  assert.deepEqual(k.titel, ['Abfrage läuft', 'Abfrage läuft', 'Abfrage läuft']);
+});
