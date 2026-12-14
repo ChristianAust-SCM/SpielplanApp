@@ -51,7 +51,7 @@
   }
   function regelSpieler(id) {
     var s = ST.spieler[id];
-    return { id: s.id, name: s.name, qttr: s.qttr, qttr_status: s.qttr_status, nachwuchs: s.nachwuchs, landeskader: s.landeskader,
+    return { id: s.id, name: s.name, qttr: s.qttr, qttr_status: s.qttr_status, spielberechtigung: s.spielberechtigung, nachwuchs: s.nachwuchs, landeskader: s.landeskader,
              in_liste: s.in_liste, vorrunde_nr: s.vorrunde_mannschaft_id ? nrVon(s.vorrunde_mannschaft_id) : null,
              vorrunde_sperrvermerk: s.vorrunde_sperrvermerk, sperrvermerk_clicktt: s.sperrvermerk_clicktt };
   }
@@ -70,7 +70,8 @@
     var h = [];
     if (s.qttr_status === 'nicht_vergleichbar') h.push('<span class="marke-k mk-gelb">nicht vergleichbar</span>');
     if (s.qttr_status === 'fehlt') h.push('<span class="marke-k mk-gelb">ohne Q-TTR</span>');
-    if (s.nachwuchs) h.push('<span class="marke-k mk-blau">Nachwuchs</span>');
+    if (s.nachwuchs) h.push('<span class="marke-k mk-blau">Nachwuchs bestätigt</span>');
+    else if (SPMeldung.istSbnm(s)) h.push('<span class="marke-k mk-gelb" title="Nachwuchs-Spielberechtigung – Toleranz erst nach Admin-Prüfung">SBNM · Sonderfall</span>');
     if (s.landeskader) h.push('<span class="marke-k mk-blau">Landeskader</span>');
     if (s.sperrvermerk_clicktt) h.push('<span class="marke-k mk-gruen">SV bestätigt</span>');
     if (s.vorrunde_sperrvermerk) h.push('<span class="marke-k mk-grau">SV Vorrunde</span>');
@@ -427,12 +428,14 @@
     var sonder = function (s) {
       return (s.qttr_status === 'nicht_vergleichbar' ? '<span class="marke-k mk-gelb">nicht vergleichbar</span> ' : '') +
              (s.qttr_status === 'fehlt' ? '<span class="marke-k mk-gelb">ohne Q-TTR</span> ' : '') +
-             (s.nachwuchs ? '<span class="marke-k mk-blau">Nachwuchs (SBNM)</span>' : '');
+             (s.sbnm ? '<span class="marke-k mk-gelb">SBNM · Sonderfall</span>' : '');
     };
     var hinweise = v.fehler.map(function (t) { return '<div class="befund bf-fehler">' + SYM.warnung() + '<div>' + esc(t) + '</div></div>'; })
       .concat(v.hinweise.map(function (t) { return '<div class="befund bf-pruefung">' + SYM.flagge() + '<div>' + esc(t) + '</div></div>'; }));
-    if (v.nachwuchs.length) hinweise.push('<div class="befund bf-hinweis">' + SYM.frage() + '<div>' + v.nachwuchs.length +
-      ' Spieler mit Nachwuchs-Spielberechtigung (SBNM): Nachwuchs-Toleranz wird vorbelegt und ist vom Admin zu bestätigen.</div></div>');
+    v.sbnm.forEach(function (s) {
+      hinweise.push('<div class="befund bf-pruefung">' + SYM.flagge() + '<div><b>Sonderfall:</b> ' + esc(s.name) + ' (' + esc(String(s.jahrgang || '')) +
+        ') – zusätzliche Nachwuchs-Spielberechtigung (SBNM). Es wird keine Nachwuchs-Toleranz angewendet, bis der Admin sie in den Angaben bestätigt.</div></div>');
+    });
     v.nichtVergleichbar.concat(v.ohneWert).forEach(function (s) {
       hinweise.push('<div class="befund bf-pruefung">' + SYM.flagge() + '<div><b>Sonderfall:</b> ' + esc(s.name) + ' (' + esc(String(s.jahrgang || '')) + ') – ' +
         (s.qttr_status === 'fehlt' ? 'kein Q-TTR-Wert' : 'Q-TTR-Wert ' + esc(String(s.qttr)) + '* nicht vergleichbar') +
@@ -445,7 +448,7 @@
     }).join('');
     return '<div class="sp-meta">' + esc(liste.verein || 'Verein nicht erkannt') + ' · Stichtag ' + esc((liste.stichtag || '?').split('-').reverse().join('.')) + '</div>' +
       '<div class="imp-kacheln">' + k(v.uebernehmen.length, 'mit SBEM – übernehmen') + k(v.ohneSbem, 'ohne SBEM – ausgelassen') +
-        k(v.nichtVergleichbar.length, 'nicht vergleichbar (*)') + k(v.ohneWert.length, 'ohne Q-TTR') + k(v.nachwuchs.length, 'Nachwuchs (SBNM)') + '</div>' +
+        k(v.nichtVergleichbar.length, 'nicht vergleichbar (*)') + k(v.ohneWert.length, 'ohne Q-TTR') + k(v.sbnm.length, 'SBNM – Sonderfall') + '</div>' +
       '<div class="befunde" style="margin-bottom:12px">' + hinweise.join('') + '</div>' +
       '<div class="imp-scroll"><table class="imp-tabelle"><thead><tr><th>Q-TTR</th><th>Name</th><th>Jg.</th><th>Spielberechtigung</th><th>Sonderfall</th></tr></thead><tbody>' + zeilen + '</tbody></table></div>';
   }

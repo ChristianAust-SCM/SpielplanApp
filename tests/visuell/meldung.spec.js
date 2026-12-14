@@ -84,7 +84,8 @@ test('1 · Spielerpool nach PDF-Import (Admin)', async ({ browser }) => {
   const kacheln = await page.locator('.imp-kachel b').allTextContents();
   expect(kacheln).toEqual(['20', '3', '1', '1', '1']);          // SBEM, ohne SBEM, *, ohne Wert, SBNM
   await expect(page.locator('#imp-vorschau')).toContainText('Serverprüfung: 20 neu');
-  await expect(page.locator('#imp-vorschau .befund', { hasText: 'Sonderfall' })).toHaveCount(2);
+  await expect(page.locator('#imp-vorschau .befund', { hasText: 'Sonderfall' })).toHaveCount(3);
+  await expect(page.locator('#imp-vorschau')).toContainText('Es wird keine Nachwuchs-Toleranz angewendet');
   await expect(page.locator('#imp-vorschau')).not.toContainText('Thiel, Tom');
   await expect(page.locator('#imp-speichern')).toHaveText('20 Spieler übernehmen');
   await page.screenshot({ path: OUT + '/meldung-0-importvorschau.png' });
@@ -96,7 +97,7 @@ test('1 · Spielerpool nach PDF-Import (Admin)', async ({ browser }) => {
   const pool = page.locator('.pool');
   await expect(pool).toContainText('nicht vergleichbar');
   await expect(pool).toContainText('ohne Q-TTR');
-  await expect(pool).toContainText('Nachwuchs');
+  await expect(pool).toContainText('SBNM · Sonderfall');
   await expect(pool).not.toContainText('Vogt, Vera');
   await page.screenshot({ path: OUT + '/meldung-1-spielerpool.png', fullPage: true });
   await context.close();

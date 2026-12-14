@@ -23,7 +23,7 @@ select is((public.mm_import('2026/27','Rückrunde','2026-12-11', :liste::jsonb, 
 select is((select count(*)::int from public.mm_meldung), 0, 'Prüflauf speichert nichts');
 select is((public.mm_import('2026/27','Rückrunde','2026-12-11', :liste::jsonb, true))->>'neu', '6', 'Admin: Übernahme speichert 6 Spieler');
 select is((select count(*)::int from public.mm_spieler), 6, '6 Spieler im Pool');
-select ok((select nachwuchs from public.mm_spieler where name = 'Pool, Pia'), 'SBNM wird als Nachwuchs vorbelegt');
+select ok((select not nachwuchs and spielberechtigung ~ 'SBNM' from public.mm_spieler where name = 'Pool, Pia'), 'SBNM bleibt Sonderfall, keine ungeprüfte Nachwuchs-Toleranz');
 select is((select qttr_status from public.mm_spieler where name = 'Pool, Pan'), 'fehlt', 'fehlender Q-TTR-Wert bleibt gekennzeichnet');
 select throws_ok($$select public.mm_import('2026/27','Rückrunde','2026-12-11','[{"name":"Senior, Sam","jahrgang":1950,"qttr":1200,"qttr_status":"vergleichbar","spielberechtigung":"SBSM"}]'::jsonb,true)$$,
   '22023', null, 'Spieler ohne SBEM werden abgewiesen');

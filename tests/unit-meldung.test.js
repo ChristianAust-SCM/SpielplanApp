@@ -34,12 +34,12 @@ test('PDF: Spalten, Stichtag und Sonderfälle werden erkannt', () => {
   assert.equal(l.stichtag, '2026-12-11');
   assert.equal(l.spieler.length, 5);
   assert.deepEqual(l.spieler[0], { name: 'Synthetik, Alfa', jahrgang: 1990, geschlecht: 'm', qttr: 1800, qttr_status: 'vergleichbar',
-    spielberechtigung: 'SBEM', sbem: true, nachwuchs: false, seite: 1 });
+    spielberechtigung: 'SBEM', sbem: true, sbnm: false, seite: 1 });
   assert.equal(l.spieler[0].qttr, 1800, 'Q-TTR aus der Stichtagsspalte, nicht aus älteren Spalten');
   assert.deepEqual([l.spieler[1].qttr, l.spieler[1].qttr_status], [1700, 'nicht_vergleichbar']);
   assert.deepEqual([l.spieler[2].qttr, l.spieler[2].qttr_status], [null, 'fehlt']);
   assert.equal(l.spieler[3].sbem, false);
-  assert.equal(l.spieler[4].nachwuchs, true);
+  assert.equal(l.spieler[4].sbnm, true);
   assert.deepEqual(l.fehler, []);
 });
 
@@ -164,4 +164,15 @@ test('Pool: Suche, nur freie Spieler, Sortierung nach Q-TTR', () => {
   const p = [sp(1500, { name: 'Muster, Anna' }), sp(null, { name: 'Muster, Bert', qttr_status: 'fehlt' }), sp(1700, { name: 'Probe, Carl' })];
   assert.deepEqual(M.poolFiltern(p, '', {}, false).map(s => s.name), ['Probe, Carl', 'Muster, Anna', 'Muster, Bert']);
   assert.deepEqual(M.poolFiltern(p, 'muster', { [p[0].id]: 'm1' }, true).map(s => s.name), ['Muster, Bert']);
+});
+
+test('SBNM: Sonderfall ohne ungeprüfte Nachwuchs-Toleranz', () => {
+  // 1571 in der 2. Mannschaft ist 71 Punkte über 1500: ohne Bestätigung keine +35-Toleranz
+  const ohne = pruefe([sp(1500)], [sp(1571, { spielberechtigung: 'SBNM, SBEM' })]);
+  assert.equal(Object.keys(ohne.sperrvermerke).length, 1);
+  assert.ok(ohne.befunde.some(b => /Sonderfall Nachwuchs-Spielberechtigung \(SBNM\)/.test(b.text)));
+  const bestaetigt = pruefe([sp(1500)], [sp(1571, { spielberechtigung: 'SBNM, SBEM', nachwuchs: true })]);
+  assert.equal(Object.keys(bestaetigt.sperrvermerke).length, 0);
+  assert.ok(!bestaetigt.befunde.some(b => /SBNM/.test(b.text)));
+  assert.equal(M.istSbnm({ spielberechtigung: 'SBEM' }), false);
 });

@@ -103,7 +103,7 @@
           name: m[1].trim() + ', ' + m[2].trim(), jahrgang: Number(m[3]), geschlecht: m[4],
           qttr: q ? q.qttr : null, qttr_status: q ? q.qttr_status : 'fehlt',
           spielberechtigung: codes.join(', '), sbem: codes.indexOf('SBEM') !== -1,
-          nachwuchs: codes.indexOf('SBNM') !== -1, seite: sIdx + 1
+          sbnm: codes.indexOf('SBNM') !== -1, seite: sIdx + 1
         };
         if (!q) erg.fehler.push('Seite ' + (sIdx + 1) + ': Q-TTR-Wert nicht lesbar bei „' + sp.name + '“');
         if (/[<>]/.test(sp.name)) { erg.fehler.push('Unzulässige Zeichen im Namen (Seite ' + (sIdx + 1) + ')'); return; }
@@ -132,7 +132,7 @@
       ohneSbem: liste.spieler.length - sbem.length,
       nichtVergleichbar: sbem.filter(function (s) { return s.qttr_status === 'nicht_vergleichbar'; }),
       ohneWert: sbem.filter(function (s) { return s.qttr_status === 'fehlt'; }),
-      nachwuchs: sbem.filter(function (s) { return s.nachwuchs; }),
+      sbnm: sbem.filter(function (s) { return s.sbnm; }),
       hinweise: hinweise,
       fehler: liste.fehler.slice(),
       ok: liste.fehler.length === 0 && sbem.length > 0
@@ -147,12 +147,13 @@
   }
 
   // ---------------------------------------------------------------- Regeln
+  function istSbnm(sp) { return /(^|[ ,])SBNM($|[ ,])/.test(String(sp.spielberechtigung || '')); }
   function bonus(sp) { return sp.landeskader ? TOLERANZ.landeskader : sp.nachwuchs ? TOLERANZ.nachwuchs : 0; }
   function vergleichbar(sp) { return sp.qttr_status === 'vergleichbar' && typeof sp.qttr === 'number'; }
   function mName(nr) { return nr + '. Mannschaft'; }
 
   // eingabe: { mannschaften: [{id, nr, min}], aufstellung: { [mannschaftId]: [spieler…] } }
-  // spieler: {id, name, qttr, qttr_status, nachwuchs, landeskader, in_liste,
+  // spieler: {id, name, qttr, qttr_status, spielberechtigung, nachwuchs, landeskader, in_liste,
   //           vorrunde_nr, vorrunde_sperrvermerk, sperrvermerk_clicktt}
   function pruefeMeldung(eingabe) {
     var ms = (eingabe.mannschaften || []).slice().sort(function (a, b) { return a.nr - b.nr; });
@@ -247,6 +248,9 @@
         add('pruefung', e, sp.name + ': ' + (sp.qttr_status === 'fehlt' ? 'kein Q-TTR-Wert' : 'Q-TTR-Wert ' + sp.qttr + '* nicht vergleichbar') +
           '. Einstufung legt die zuständige Stelle fest; nicht in die Toleranzprüfung einbezogen.', 'WO H 2.2');
       }
+      if (istSbnm(sp) && !sp.nachwuchs) {
+        add('pruefung', e, sp.name + ': Sonderfall Nachwuchs-Spielberechtigung (SBNM). Nachwuchs-Toleranz wird erst nach Bestätigung durch den Admin angewendet.', 'WO H 2.3');
+      }
     });
 
     var pro = {};
@@ -290,7 +294,7 @@
 
   var api = { TOLERANZ: TOLERANZ, liesQttrListe: liesQttrListe, importVorschau: importVorschau, rpcSpieler: rpcSpieler,
               pruefeMeldung: pruefeMeldung, poolFiltern: poolFiltern, exportZeilen: exportZeilen, SPERR_TEXT: SPERR_TEXT,
-              zeilenBilden: zeilenBilden };
+              zeilenBilden: zeilenBilden, istSbnm: istSbnm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SPMeldung = api;
 })(this);

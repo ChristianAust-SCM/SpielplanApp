@@ -9,7 +9,7 @@ Spielplan, Abfragen, Termine und Rückmeldungen bleiben unverändert.
 
 1. **Import (Admin):** click-TT-„Q-TTR-Liste“ als PDF auswählen. Die Datei wird
    nur im Browser gelesen (pdf.js 3.11.174, SRI-geprüft).
-   - Die Vorschau zeigt Zählkacheln (mit SBEM / ohne SBEM / nicht vergleichbar `*` / ohne Wert / SBNM)
+   - Die Vorschau zeigt Zählkacheln (mit SBEM / ohne SBEM / nicht vergleichbar `*` / ohne Wert / SBNM-Sonderfall)
      und die Sonderfälle namentlich.
    - Danach läuft ein **Server-Probelauf** (`mm_import`, `p_speichern=false`).
    - Erst nach Bestätigung wird gespeichert. Übernommen werden nur Spieler mit SBEM.
@@ -25,6 +25,7 @@ Spielplan, Abfragen, Termine und Rückmeldungen bleiben unverändert.
      mannschaftsübergreifend von 50 Punkten (gegen alle oberen Mannschaften).
      Die Reihenfolge wird vollständig geprüft.
    - Nachwuchs erhält +35, Landeskader +70.
+   - Spieler mit zusätzlicher Nachwuchs-Spielberechtigung (SBNM) werden beim Import nur als **Sonderfall** gekennzeichnet. Die Nachwuchs-Toleranz gilt erst, wenn der Admin sie in den Angaben bestätigt; bis dahin meldet die Prüfung einen Hinweis.
    - Ohne vergleichbaren Q-TTR-Wert (`*` oder kein Wert) gibt es einen Hinweis;
      die Einstufung legt die zuständige Stelle fest.
    - Ein Spieler mehr als 50 Punkte über einem Spieler einer oberen Mannschaft

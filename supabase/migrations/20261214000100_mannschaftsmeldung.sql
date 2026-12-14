@@ -173,11 +173,11 @@ begin
     if v_id is null then
       v_neu := v_neu + 1;
       if p_speichern then
+        -- SBNM setzt KEINE Nachwuchs-Toleranz: nur Sonderfall, Bestätigung durch Admin (mm_spieler_angaben)
         insert into public.mm_spieler (meldung_id, name, jahrgang, geschlecht, qttr, qttr_status,
-                                       spielberechtigung, nachwuchs)
+                                       spielberechtigung)
         values (v_meldung, r->>'name', nullif(r->>'jahrgang', '')::int, nullif(r->>'geschlecht', ''),
-                nullif(r->>'qttr', '')::int, r->>'qttr_status', r->>'spielberechtigung',
-                (r->>'spielberechtigung') ~ '(^|[ ,])SBNM($|[ ,])');
+                nullif(r->>'qttr', '')::int, r->>'qttr_status', r->>'spielberechtigung');
       end if;
     else
       v_akt := v_akt + 1;
